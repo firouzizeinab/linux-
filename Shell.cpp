@@ -102,7 +102,7 @@ void Shell::executeLine(const std::string& line,
 void Shell::run(std::istream& in, std::ostream& out, std::ostream& err) {
     std::string line;
     while (true) {
-        out << fs.getUsername() << "@" << fs.getHostname() << ":" << fs.getPromptPath() << "$ ";
+        out << "ZLinux$ ";
         if (!std::getline(in, line)) {
             break;
         }

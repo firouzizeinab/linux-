@@ -13,6 +13,8 @@ class Shell {
 private:
     FileSystem fs;
     std::map<std::string, std::shared_ptr<Command>> commands;
+    std::vector<std::string> history;
+    bool colorEnabled;
 
     void registerDefaultCommands();
     std::vector<std::string> tokenize(const std::string& line) const;
@@ -20,12 +22,13 @@ private:
     std::vector<std::string> expandArguments(const std::vector<std::string>& rawArgs) const;
 
 public:
-    Shell();
+    explicit Shell(bool color = false);
     void registerCommand(const std::shared_ptr<Command>& cmd);
     void executeLine(const std::string& line, std::istream& in, std::ostream& out, std::ostream& err);
     void run(std::istream& in, std::ostream& out, std::ostream& err);
     FileSystem& getFileSystem();
     const std::map<std::string, std::shared_ptr<Command>>& getCommands() const;
+    const std::vector<std::string>& getHistory() const;
 };
 
 #endif

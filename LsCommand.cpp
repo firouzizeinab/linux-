@@ -11,16 +11,25 @@ bool isHiddenName(const std::string& name) {
 
 std::string formatEntry(const std::string& displayName,
                         const std::shared_ptr<Node>& node,
-                        bool longFormat) {
+                        bool longFormat,
+                        bool useColor) {
+    std::string shownName = displayName;
+    if (useColor && node->isDirectory()) {
+        shownName = "\033[34m" + displayName + "\033[0m";
+    }
     if (!longFormat) {
-        return displayName;
+        return shownName;
     }
     char typeChar = node->isDirectory() ? 'd' : '-';
     std::ostringstream oss;
-    oss << typeChar << ' ' << std::setw(6) << node->getSize() << ' ' << displayName;
+    oss << typeChar << ' ' << std::setw(6) << node->getSize() << ' ' << shownName;
     return oss.str();
 }
 }
+
+LsCommand::LsCommand(bool colorEnabled) : useColor(colorEnabled) {}
+
+void LsCommand::setColorEnabled(bool enabled) { useColor = enabled; }
 
 std::string LsCommand::getName() const {
     return "ls";
@@ -80,7 +89,7 @@ void LsCommand::execute(FileSystem& fs,
 
     for (const auto& item : resolved) {
         if (!item.node->isDirectory()) {
-            out << formatEntry(item.rawPath, item.node, longFormat) << "\n";
+            out << formatEntry(item.rawPath, item.node, longFormat, useColor) << "\n";
             printedAnything = true;
         }
     }
@@ -96,15 +105,15 @@ void LsCommand::execute(FileSystem& fs,
             }
             auto dir = std::static_pointer_cast<Directory>(item.node);
             if (showAll) {
-                out << formatEntry(".", item.node, longFormat) << "\n";
-                out << formatEntry("..", item.node, longFormat) << "\n";
+                out << formatEntry(".", item.node, longFormat, useColor) << "\n";
+                out << formatEntry("..", item.node, longFormat, useColor) << "\n";
                 printedAnything = true;
             }
             for (const auto& pair : dir->getChildren()) {
                 if (!showAll && isHiddenName(pair.first)) {
                     continue;
                 }
-                out << formatEntry(pair.first, pair.second, longFormat) << "\n";
+                out << formatEntry(pair.first, pair.second, longFormat, useColor) << "\n";
                 printedAnything = true;
             }
         }

@@ -1,5 +1,6 @@
 #include "Shell.h"
 #include "CdCommand.h"
+#include "CreativeCommands.h"
 #include "ExitCommand.h"
 #include "FileCommand.h"
 #include "LsCommand.h"
@@ -8,7 +9,7 @@
 #include "PwdCommand.h"
 #include "Wildcard.h"
 
-Shell::Shell() {
+Shell::Shell(bool color) : colorEnabled(color) {
     registerDefaultCommands();
 }
 
@@ -21,11 +22,15 @@ void Shell::registerCommand(const std::shared_ptr<Command>& cmd) {
 void Shell::registerDefaultCommands() {
     registerCommand(std::make_shared<PwdCommand>());
     registerCommand(std::make_shared<CdCommand>());
-    registerCommand(std::make_shared<LsCommand>());
+    registerCommand(std::make_shared<LsCommand>(colorEnabled));
     registerCommand(std::make_shared<FileCommand>());
     registerCommand(std::make_shared<MvCommand>());
     registerCommand(std::make_shared<NanoCommand>());
     registerCommand(std::make_shared<ExitCommand>());
+    registerCommand(std::make_shared<TreeCommand>(colorEnabled));
+    registerCommand(std::make_shared<HistoryCommand>(history));
+    registerCommand(std::make_shared<HelpCommand>(commands));
+    registerCommand(std::make_shared<ClearCommand>());
 }
 
 std::vector<std::string> Shell::tokenize(const std::string& line) const {
@@ -81,6 +86,8 @@ void Shell::executeLine(const std::string& line,
         return;
     }
 
+    history.push_back(line);
+
     const std::string& cmdName = tokens[0];
     auto it = commands.find(cmdName);
     if (it == commands.end()) {
@@ -114,7 +121,11 @@ void Shell::run(std::istream& in, std::ostream& out, std::ostream& err) {
         } catch (const ExitException&) {
             break;
         } catch (const std::exception& ex) {
-            err << ex.what() << "\n";
+            if (colorEnabled) {
+                err << "\033[31m" << ex.what() << "\033[0m\n";
+            } else {
+                err << ex.what() << "\n";
+            }
         }
     }
 }
@@ -125,4 +136,8 @@ FileSystem& Shell::getFileSystem() {
 
 const std::map<std::string, std::shared_ptr<Command>>& Shell::getCommands() const {
     return commands;
+}
+
+const std::vector<std::string>& Shell::getHistory() const {
+    return history;
 }

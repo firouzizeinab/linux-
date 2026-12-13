@@ -182,7 +182,7 @@ void MvCommand::execute(FileSystem& fs,
                 throw ShellError("mv: cannot overwrite directory '" + targetPath + "' with non-directory");
             }
             if (srcIsDir && !targetIsDir) {
-                throw ShellError("mv: cannot overwrite non-directory '" + targetPath + "' with directory");
+                throw ShellError("mv: cannot overwrite non-directory '" + targetPath + "' with directory '" + srcRaw + "'");
             }
             if (srcIsDir && targetIsDir) {
                 throw ShellError("mv: cannot move '" + srcRaw + "' to '" + targetPath + "': Directory not empty");

@@ -3,7 +3,7 @@
 
 FileSystem::FileSystem(const std::string& user, const std::string& host)
     : username(user), hostname(host) {
-    root = std::make_shared<Directory>("", nullptr);
+    root = std::make_shared<Directory>(nullptr);
     currentDir = root.get();
     homeDir = root.get();
     setupInitialState();
@@ -14,7 +14,7 @@ std::shared_ptr<Directory> FileSystem::ensureDirectory(Directory* parent, const 
     if (existing && existing->isDirectory()) {
         return std::static_pointer_cast<Directory>(existing);
     }
-    auto dir = std::make_shared<Directory>(dirName, parent);
+    auto dir = std::make_shared<Directory>(parent);
     parent->addChild(dirName, dir);
     return dir;
 }
@@ -26,13 +26,13 @@ std::shared_ptr<File> FileSystem::ensureFile(Directory* parent, const std::strin
         file->setContent(content);
         return file;
     }
-    auto file = std::make_shared<File>(fileName, parent, content);
+    auto file = std::make_shared<File>(parent, content);
     parent->addChild(fileName, file);
     return file;
 }
 
 void FileSystem::setupInitialState() {
-    root = std::make_shared<Directory>("", nullptr);
+    root = std::make_shared<Directory>(nullptr);
 
     auto binDir = ensureDirectory(root.get(), "bin");
     auto etcDir = ensureDirectory(root.get(), "etc");
@@ -53,7 +53,7 @@ void FileSystem::setupInitialState() {
     auto aliDir = ensureDirectory(homeRoot.get(), "ali");
     auto miladDir = ensureDirectory(homeRoot.get(), "milad");
     auto rezaDir = ensureDirectory(homeRoot.get(), "reza");
-    auto rootUserDir = ensureDirectory(homeRoot.get(), "root");
+    auto rootUserDir = ensureDirectory(root.get(), "root");
 
     ensureDirectory(miladDir.get(), "Downloads");
     ensureDirectory(rezaDir.get(), "Downloads");
@@ -70,8 +70,8 @@ void FileSystem::setupInitialState() {
     auto labDir = ensureDirectory(aliDir.get(), "lab");
 
     ensureFile(docsDir.get(), "notes.txt", "line 1\nline 2\nline 3\n");
-    ensureFile(docsDir.get(), "students.csv", "Name, Age, City\nAli, 20, Tehran\nSara, 22, Shiraz\nAmir, 19, Tabriz\n");
-    ensureFile(docsDir.get(), "main.cpp", "int main() {\nreturn 0;\n}\n");
+    ensureFile(docsDir.get(), "students.csv", "Name,Age,City\nAli,20,Tehran\nSara,22,Shiraz\nAmir,19,Tabriz\n");
+    ensureFile(docsDir.get(), "main.cpp", "int main() {\n    return 0;\n}\n");
 
     ensureFile(labDir.get(), ".hidden", "");
     ensureFile(labDir.get(), "Zed.txt", "");
@@ -143,9 +143,7 @@ std::string FileSystem::getAbsolutePath(Directory* dir) const {
         if (!parent) {
             break;
         }
-        auto child = parent->getChild(curr->getName());
-        std::string segment = child ? child->getName() : curr->getName();
-        path = "/" + segment + path;
+        path = "/" + parent->nameOf(curr) + path;
         curr = parent;
     }
     return path.empty() ? "/" : path;

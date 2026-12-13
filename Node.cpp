@@ -1,14 +1,9 @@
 #include "Node.h"
 
-Node::Node(const std::string& name, Directory* parent)
-    : name(name), parent(parent) {}
+Node::Node(Directory* parent) : parent(parent) {}
 
-void Node::setName(const std::string& newName) {
-    name = newName;
-}
-
-const std::string& Node::getName() const {
-    return name;
+std::string Node::getName() const {
+    return parent ? parent->nameOf(this) : std::string();
 }
 
 Directory* Node::getParent() const {
@@ -19,8 +14,8 @@ void Node::setParent(Directory* newParent) {
     parent = newParent;
 }
 
-File::File(const std::string& name, Directory* parent, const std::string& content)
-    : Node(name, parent), content(content) {}
+File::File(Directory* parent, const std::string& content)
+    : Node(parent), content(content) {}
 
 bool File::isDirectory() const {
     return false;
@@ -42,8 +37,7 @@ void File::appendLine(const std::string& line) {
     content += line + "\n";
 }
 
-Directory::Directory(const std::string& name, Directory* parent)
-    : Node(name, parent) {}
+Directory::Directory(Directory* parent) : Node(parent) {}
 
 bool Directory::isDirectory() const {
     return true;
@@ -75,7 +69,6 @@ std::shared_ptr<Node> Directory::getChild(const std::string& childName) const {
 
 void Directory::addChild(const std::string& childName, const std::shared_ptr<Node>& child) {
     if (child) {
-        child->setName(childName);
         child->setParent(this);
         children[childName] = child;
     }
@@ -90,4 +83,13 @@ std::shared_ptr<Node> Directory::removeChild(const std::string& childName) {
     children.erase(it);
     found->setParent(nullptr);
     return found;
+}
+
+std::string Directory::nameOf(const Node* node) const {
+    for (const auto& pair : children) {
+        if (pair.second.get() == node) {
+            return pair.first;
+        }
+    }
+    return std::string();
 }

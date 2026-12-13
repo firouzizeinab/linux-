@@ -84,23 +84,29 @@ void NanoCommand::execute(FileSystem& fs,
             throw ShellError("nano: " + rawPath + ": Not a directory");
         }
         parentDir = std::static_pointer_cast<Directory>(parentNode);
-        targetFile = std::make_shared<File>(targetName, parentDir.get(), "");
+        targetFile = std::make_shared<File>(parentDir.get(), "");
         isNewFile = true;
     }
 
     std::string buffer;
     std::string line;
+    bool save = false;  // EOF behaves like ":q" (no save)
     while (std::getline(in, line)) {
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
         if (line == ":wq") {
+            save = true;
             break;
         }
         if (line == ":q") {
             return;
         }
         buffer += line + "\n";
+    }
+
+    if (!save) {
+        return;
     }
 
     if (isNewFile) {

@@ -1,4 +1,5 @@
 #include "LsCommand.h"
+#include <algorithm>
 #include <iomanip>
 #include <sstream>
 #include <string>
@@ -45,6 +46,7 @@ void LsCommand::execute(FileSystem& fs,
                         std::ostream& out) {
     bool longFormat = false;
     bool showAll = false;
+    bool reverse = false;
     std::vector<std::string> paths;
 
     for (const auto& arg : args) {
@@ -54,6 +56,8 @@ void LsCommand::execute(FileSystem& fs,
                     longFormat = true;
                 } else if (arg[i] == 'a') {
                     showAll = true;
+                } else if (arg[i] == 'r') {
+                    reverse = true;  // creative option: reverse order
                 } else {
                     throw ShellError("ls: invalid option -- '" + std::string(1, arg[i]) + "'");
                 }
@@ -109,7 +113,12 @@ void LsCommand::execute(FileSystem& fs,
                 out << formatEntry("..", item.node, longFormat, useColor) << "\n";
                 printedAnything = true;
             }
-            for (const auto& pair : dir->getChildren()) {
+            std::vector<std::pair<std::string, std::shared_ptr<Node>>> entries(
+                dir->getChildren().begin(), dir->getChildren().end());
+            if (reverse) {
+                std::reverse(entries.begin(), entries.end());
+            }
+            for (const auto& pair : entries) {
                 if (!showAll && isHiddenName(pair.first)) {
                     continue;
                 }

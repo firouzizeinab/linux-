@@ -19,6 +19,10 @@ void Shell::registerCommand(const std::shared_ptr<Command>& cmd) {
     }
 }
 
+std::string Shell::getPrompt() const {
+    return fs.getUsername() + "@" + fs.getHostname() + ":" + fs.getPromptPath() + "$ ";
+}
+
 void Shell::registerDefaultCommands() {
     registerCommand(std::make_shared<PwdCommand>());
     registerCommand(std::make_shared<CdCommand>());
@@ -80,7 +84,7 @@ std::vector<std::string> Shell::expandArguments(const std::vector<std::string>& 
 void Shell::executeLine(const std::string& line,
                         std::istream& in,
                         std::ostream& out,
-                        std::ostream& err) {
+                        std::ostream&) {
     std::vector<std::string> tokens = tokenize(line);
     if (tokens.empty()) {
         return;
@@ -102,7 +106,7 @@ void Shell::executeLine(const std::string& line,
 void Shell::run(std::istream& in, std::ostream& out, std::ostream& err) {
     std::string line;
     while (true) {
-        out << "ZLinux$ ";
+        out << getPrompt();
         if (!std::getline(in, line)) {
             break;
         }

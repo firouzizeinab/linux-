@@ -7,20 +7,19 @@
 
 class Directory;
 
+// A node of the virtual file system tree. A node does NOT store its own name:
+// the name is the key under which the parent directory stores it (this makes
+// mv/rename trivial and prepares the project for links in later phases).
 class Node {
 private:
-    std::string name;
     Directory* parent;
 
-protected:
-    void setName(const std::string& newName);
-    friend class Directory;
-
 public:
-    Node(const std::string& name, Directory* parent);
+    explicit Node(Directory* parent);
     virtual ~Node() = default;
 
-    const std::string& getName() const;
+    // Looked up in the parent's children map ("" for the root).
+    std::string getName() const;
     Directory* getParent() const;
     void setParent(Directory* newParent);
 
@@ -33,7 +32,7 @@ private:
     std::string content;
 
 public:
-    File(const std::string& name, Directory* parent, const std::string& content = "");
+    explicit File(Directory* parent, const std::string& content = "");
 
     bool isDirectory() const override;
     size_t getSize() const override;
@@ -48,7 +47,7 @@ private:
     std::map<std::string, std::shared_ptr<Node>> children;
 
 public:
-    explicit Directory(const std::string& name, Directory* parent = nullptr);
+    explicit Directory(Directory* parent = nullptr);
 
     bool isDirectory() const override;
     size_t getSize() const override;
@@ -60,6 +59,9 @@ public:
     std::shared_ptr<Node> getChild(const std::string& childName) const;
     void addChild(const std::string& childName, const std::shared_ptr<Node>& child);
     std::shared_ptr<Node> removeChild(const std::string& childName);
+
+    // Name under which `node` is stored in this directory ("" if absent).
+    std::string nameOf(const Node* node) const;
 };
 
 #endif

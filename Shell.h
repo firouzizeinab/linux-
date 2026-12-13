@@ -24,6 +24,7 @@ private:
 public:
     explicit Shell(bool color = false);
     void registerCommand(const std::shared_ptr<Command>& cmd);
+    std::string getPrompt() const;
     void executeLine(const std::string& line, std::istream& in, std::ostream& out, std::ostream& err);
     void run(std::istream& in, std::ostream& out, std::ostream& err);
     FileSystem& getFileSystem();

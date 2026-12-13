@@ -158,6 +158,9 @@ std::shared_ptr<Node> FileSystem::resolveNode(const std::string& path,
     outNotDir = false;
 
     Directory* curr = (!path.empty() && path[0] == '/') ? root.get() : currentDir;
+    if (!curr) {
+        curr = root.get();
+    }
 
     std::vector<std::string> parts;
     std::string token;
@@ -173,15 +176,17 @@ std::shared_ptr<Node> FileSystem::resolveNode(const std::string& path,
     }
 
     if (parts.empty()) {
-        std::shared_ptr<Node> result;
         if (curr == root.get()) {
             return root;
         }
         Directory* parent = curr->getParent();
         if (parent) {
-            result = parent->getChild(curr->getName());
+            auto found = parent->getChild(curr->getName());
+            if (found) {
+                return found;
+            }
         }
-        return result ? result : root;
+        return root;
     }
 
     for (size_t i = 0; i < parts.size(); ++i) {
@@ -191,6 +196,19 @@ std::shared_ptr<Node> FileSystem::resolveNode(const std::string& path,
         if (part == "..") {
             if (curr != root.get() && curr->getParent() != nullptr) {
                 curr = curr->getParent();
+            }
+            if (isLast) {
+                if (curr == root.get()) {
+                    return root;
+                }
+                Directory* parent = curr->getParent();
+                if (parent) {
+                    auto found = parent->getChild(curr->getName());
+                    if (found) {
+                        return found;
+                    }
+                }
+                return root;
             }
             continue;
         }

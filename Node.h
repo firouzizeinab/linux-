@@ -14,6 +14,7 @@ private:
 
 protected:
     void setName(const std::string& newName);
+    friend class Directory;
 
 public:
     Node(const std::string& name, Directory* parent);

@@ -99,6 +99,16 @@ void Shell::run(std::istream& in, std::ostream& out, std::ostream& err) {
         if (!std::getline(in, line)) {
             break;
         }
+        bool onlyWhitespace = true;
+        for (char ch : line) {
+            if (ch != ' ' && ch != '\t' && ch != '\r') {
+                onlyWhitespace = false;
+                break;
+            }
+        }
+        if (onlyWhitespace) {
+            continue;
+        }
         try {
             executeLine(line, in, out, err);
         } catch (const ExitException&) {

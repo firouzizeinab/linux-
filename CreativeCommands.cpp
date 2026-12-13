@@ -106,8 +106,6 @@ void HelpCommand::execute(FileSystem&,
     }
 }
 
-ClearCommand::ClearCommand() {}
-
 std::string ClearCommand::getName() const { return "clear"; }
 
 std::string ClearCommand::getDescription() const { return "clear the terminal screen"; }

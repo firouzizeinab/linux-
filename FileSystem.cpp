@@ -1,4 +1,5 @@
 #include "FileSystem.h"
+#include <vector>
 
 FileSystem::FileSystem(const std::string& user, const std::string& host)
     : username(user), hostname(host) {
@@ -122,19 +123,111 @@ std::string FileSystem::getPromptPath() const {
         return "/";
     }
 
-    std::string fullPath;
-    Directory* curr = currentDir;
-    while (curr != nullptr && curr != root.get()) {
-        fullPath = "/" + curr->getName() + fullPath;
-        curr = curr->getParent();
-    }
-    if (fullPath.empty()) {
-        fullPath = "/";
-    }
-
+    std::string fullPath = getAbsolutePath(currentDir);
     std::string homePath = "/home/" + username;
     if (currentDir != homeDir && fullPath.rfind(homePath + "/", 0) == 0) {
         return "~" + fullPath.substr(homePath.size());
     }
     return fullPath;
+}
+
+std::string FileSystem::getAbsolutePath(Directory* dir) const {
+    if (!dir || dir == root.get()) {
+        return "/";
+    }
+
+    std::string path;
+    Directory* curr = dir;
+    while (curr != nullptr && curr != root.get()) {
+        Directory* parent = curr->getParent();
+        if (!parent) {
+            break;
+        }
+        auto child = parent->getChild(curr->getName());
+        std::string segment = child ? child->getName() : curr->getName();
+        path = "/" + segment + path;
+        curr = parent;
+    }
+    return path.empty() ? "/" : path;
+}
+
+std::shared_ptr<Node> FileSystem::resolveNode(const std::string& path,
+                                              std::string& outErrorReason,
+                                              bool& outNotDir) const {
+    outErrorReason.clear();
+    outNotDir = false;
+
+    Directory* curr = (!path.empty() && path[0] == '/') ? root.get() : currentDir;
+
+    std::vector<std::string> parts;
+    std::string token;
+    for (size_t i = 0; i <= path.size(); ++i) {
+        if (i == path.size() || path[i] == '/') {
+            if (!token.empty() && token != ".") {
+                parts.push_back(token);
+            }
+            token.clear();
+        } else {
+            token.push_back(path[i]);
+        }
+    }
+
+    if (parts.empty()) {
+        std::shared_ptr<Node> result;
+        if (curr == root.get()) {
+            return root;
+        }
+        Directory* parent = curr->getParent();
+        if (parent) {
+            result = parent->getChild(curr->getName());
+        }
+        return result ? result : root;
+    }
+
+    for (size_t i = 0; i < parts.size(); ++i) {
+        const std::string& part = parts[i];
+        bool isLast = (i + 1 == parts.size());
+
+        if (part == "..") {
+            if (curr != root.get() && curr->getParent() != nullptr) {
+                curr = curr->getParent();
+            }
+            continue;
+        }
+
+        auto child = curr->getChild(part);
+        if (!child) {
+            outErrorReason = "No such file or directory";
+            return nullptr;
+        }
+
+        if (isLast) {
+            return child;
+        }
+
+        if (!child->isDirectory()) {
+            outErrorReason = "Not a directory";
+            outNotDir = true;
+            return nullptr;
+        }
+
+        curr = std::static_pointer_cast<Directory>(child).get();
+    }
+
+    return nullptr;
+}
+
+std::shared_ptr<Directory> FileSystem::resolveDirectory(const std::string& path,
+                                                        std::string& outErrorReason,
+                                                        bool& outNotDir) const {
+    auto node = resolveNode(path, outErrorReason, outNotDir);
+    if (!node) {
+        return nullptr;
+    }
+    if (!node->isDirectory()) {
+        outErrorReason = "Not a directory";
+        outNotDir = true;
+        return nullptr;
+    }
+    return std::static_pointer_cast<Directory>(node);
 }

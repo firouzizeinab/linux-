@@ -29,6 +29,14 @@ public:
     const std::string& getUsername() const;
     const std::string& getHostname() const;
     std::string getPromptPath() const;
+
+    std::string getAbsolutePath(Directory* dir) const;
+    std::shared_ptr<Node> resolveNode(const std::string& path,
+                                      std::string& outErrorReason,
+                                      bool& outNotDir) const;
+    std::shared_ptr<Directory> resolveDirectory(const std::string& path,
+                                                std::string& outErrorReason,
+                                                bool& outNotDir) const;
 };
 
 #endif
